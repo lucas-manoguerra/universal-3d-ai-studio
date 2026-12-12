@@ -5,9 +5,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from universal_3d_ai_studio import __version__
 from universal_3d_ai_studio.blender.detection import detect_blender
-from universal_3d_ai_studio.blender.process_runner import generate_industrial_crate
-from universal_3d_ai_studio.core.job_manager import create_job, get_job, update_job
-from universal_3d_ai_studio.core.project_manager import create_project, read_project
+from universal_3d_ai_studio.core.asset_service import create_asset as create_asset_service
+from universal_3d_ai_studio.core.job_manager import get_job
+from universal_3d_ai_studio.core.project_manager import create_project
 
 def runtime_dir():
     return Path(os.environ.get("U3D_RUNTIME_DIR","./runtime")).expanduser().resolve()
@@ -29,37 +29,24 @@ def parser():
     gen.add_argument("--width",type=float,default=2.0); gen.add_argument("--height",type=float,default=1.5)
     gen.add_argument("--depth",type=float,default=1.5); gen.add_argument("--bevel",type=float,default=.035)
     gen.add_argument("--resolution",type=int,default=768)
+    commands.add_parser("mcp",help="Run the local MCP server over stdio")
     job=commands.add_parser("job",help="Inspect background jobs")
     jc=job.add_subparsers(dest="job_command",required=True)
     status=jc.add_parser("status",help="Get a job status"); status.add_argument("--id",required=True)
     return p
 
 def create_asset(args):
-    project_path=Path(args.project_path).expanduser().resolve()
-    manifest=read_project(project_path)
-    asset_id=f"asset_{uuid.uuid4().hex[:12]}"
-    payload={"asset_id":asset_id,"project_id":manifest["project_id"],"name":args.name,
-      "asset_type":args.type,"parameters":{"width":args.width,"height":args.height,
-      "depth":args.depth,"bevel":args.bevel,"resolution":args.resolution}}
-    job=create_job(runtime_dir(), "asset_generation", payload)
-    update_job(runtime_dir(),job["job_id"],"running")
-    try:
-        result=generate_industrial_crate(project_path/"assets"/args.name,name=args.name,
-          width=args.width,height=args.height,depth=args.depth,bevel=args.bevel,resolution=args.resolution)
-        asset={"asset_id":asset_id,**payload,"status":"generated","created_at":datetime.now(timezone.utc).isoformat(),
-          "files":result}
-        manifest["assets"].append(asset)
-        manifest["updated_at"]=datetime.now(timezone.utc).isoformat()
-        (project_path/"project.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
-        update_job(runtime_dir(),job["job_id"],"completed",result={"asset_id":asset_id,**result})
-        return {"success":True,"job_id":job["job_id"],**asset}
-    except Exception as exc:
-        update_job(runtime_dir(),job["job_id"],"failed",error=str(exc))
-        raise
+    return create_asset_service(project_path=args.project_path, name=args.name,
+        asset_type=args.type, width=args.width, height=args.height, depth=args.depth,
+        bevel=args.bevel, resolution=args.resolution, runtime_directory=runtime_dir())
 
 def main():
     args=parser().parse_args()
     try:
+        if args.command=="mcp":
+            from universal_3d_ai_studio.mcp_server import main as run_mcp
+            run_mcp()
+            return
         if args.command=="status":
             info=detect_blender()
             data={"success":True,"application":"Universal 3D AI Studio","version":__version__,

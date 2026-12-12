@@ -8,6 +8,7 @@ Local, model-agnostic 3D asset production toolkit powered by Blender.
 - Project workspaces with JSON manifests.
 - Persistent JSON job registry.
 - CLI for local automation and Remote Desktop Commander.
+- MCP server (official Python SDK) with typed status, asset-generation and job-status tools over stdio.
 - Procedural sci-fi industrial crate generation in a separate Blender process.
 - Editable .blend scene, PNG preview and JSON generation report.
 
@@ -40,6 +41,26 @@ pytest
 
 The generator writes its .blend, .png and .report.json under the project's assets directory. Blender is launched using a bundled, parameterized script; arbitrary agent-supplied Python is never executed.
 
+## MCP server (Claude, Gemini and other MCP hosts)
+
+Install the project and start its local stdio server:
+
+```bash
+uv sync --extra dev
+u3d mcp
+# or: u3d-mcp
+```
+
+Configure your MCP host to launch `u3d-mcp` with the project virtual environment's executable on `PATH`, or use the absolute command `/home/USER/projects/universal-3d-ai-studio/.venv/bin/u3d-mcp`. Set the working directory to the repository root so the default `./runtime` directory is stable. `U3D_RUNTIME_DIR` can override the runtime location.
+
+Available MCP tools:
+
+- `u3d_get_status`: inspect the host and Blender installation.
+- `u3d_create_asset`: generate a supported procedural crate in an existing project.
+- `u3d_get_job_status`: retrieve a persisted job by ID.
+
+The MCP server uses the same application service as the CLI. It does not import Blender's `bpy` module or accept executable code from the model. Asset generation currently runs synchronously; job records are persisted before and after execution.
+
 ## Project layout
 
 Generated projects contain assets/, renders/, exports/, reports/, logs/, tmp/ and project.json. Job records are stored under runtime/jobs/.
@@ -53,6 +74,6 @@ Generated projects contain assets/, renders/, exports/, reports/, logs/, tmp/ an
 
 ## Roadmap
 
-- 0.3: MCP server and typed tool contracts.
+- 0.3: MCP server and typed tool contracts (implemented).
 - 0.4: geometry/material validation, GLB export.
 - 0.5: Unity and Unreal integration adapters.

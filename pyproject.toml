@@ -19,6 +19,7 @@ dev = ["pytest>=8.3"]
 
 [project.scripts]
 u3d = "universal_3d_ai_studio.cli:main"
+u3d-mcp = "universal_3d_ai_studio.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
