@@ -10,7 +10,9 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "Proprietary - all rights reserved" }
 authors = [{ name = "Universal 3D AI Studio" }]
-dependencies = []
+dependencies = [
+    "mcp[cli]>=2.3.0",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3"]
