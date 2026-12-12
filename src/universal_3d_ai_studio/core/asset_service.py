@@ -40,7 +40,7 @@ def create_asset(*, project_path: str | Path, name: str = "industrial_crate",
     try:
         result = generate_industrial_crate(root / "assets" / name, name=name, width=width,
             height=height, depth=depth, bevel=bevel, resolution=resolution)
-        asset = {"asset_id": asset_id, **payload, "status": "generated",
+        asset = {"asset_id": asset_id, **payload, "status": "generated", "quality_control": result.get("quality_control", {}),
                  "created_at": datetime.now(timezone.utc).isoformat(), "files": result}
         manifest["assets"].append(asset)
         manifest["updated_at"] = datetime.now(timezone.utc).isoformat()

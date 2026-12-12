@@ -71,6 +71,59 @@ def u3d_get_job_status(job_id: str) -> dict[str, Any]:
     return {"success": True, **get_job(runtime_dir(), job_id)}
 
 
+@server.tool()
+def u3d_validate_asset(project_path: str, asset_name: str = "industrial_crate") -> dict[str, Any]:
+    """Validate an already generated asset's GLB container and quality report."""
+    import json
+    import struct
+
+    if not asset_name or len(asset_name) > 64 or not asset_name.replace("_", "").replace("-", "").isalnum():
+        raise ValueError("Invalid asset name.")
+    root = Path(project_path).expanduser().resolve()
+    asset_dir = root / "assets" / asset_name
+    glb_path = asset_dir / f"{asset_name}.glb"
+    report_path = asset_dir / f"{asset_name}.report.json"
+    if not glb_path.is_file() or not report_path.is_file():
+        raise FileNotFoundError("GLB or generation report is missing for this asset.")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    data = glb_path.read_bytes()
+    if len(data) < 20:
+        raise ValueError("GLB file is too small to contain a valid header and JSON chunk.")
+    magic, version, declared_length = struct.unpack_from("<4sII", data, 0)
+    checks = {
+        "glb_magic_valid": magic == b"glTF",
+        "glb_version_supported": version == 2,
+        "glb_length_matches_file": declared_length == len(data),
+    }
+    if not all(checks.values()):
+        raise ValueError(f"Invalid GLB container: {[k for k,v in checks.items() if not v]}")
+    chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+    checks["json_chunk_present"] = chunk_type == 0x4E4F534A and 20 + chunk_length <= len(data)
+    if not checks["json_chunk_present"]:
+        raise ValueError("GLB JSON chunk is missing or malformed.")
+    gltf = json.loads(data[20:20 + chunk_length].decode("utf-8").rstrip(" \x00"))
+    meshes = gltf.get("meshes", [])
+    primitives = [primitive for mesh in meshes for primitive in mesh.get("primitives", [])]
+    checks["gltf_meshes_present"] = bool(meshes and primitives)
+    checks["gltf_materials_present"] = bool(gltf.get("materials"))
+    checks["gltf_normals_present"] = bool(primitives) and all("NORMAL" in p.get("attributes", {}) for p in primitives)
+    checks["gltf_uvs_present"] = bool(primitives) and all("TEXCOORD_0" in p.get("attributes", {}) for p in primitives)
+    checks["gltf_material_assignments_present"] = bool(primitives) and all("material" in p for p in primitives)
+    checks["generation_quality_passed"] = report.get("quality_control", {}).get("status") == "passed"
+    return {
+        "success": all(checks.values()),
+        "asset_name": asset_name,
+        "glb_file": str(glb_path),
+        "glb_bytes": len(data),
+        "mesh_count": len(gltf.get("meshes", [])),
+        "material_count": len(gltf.get("materials", [])),
+        "primitive_count": len(primitives),
+        "checks": checks,
+        "issues": [key for key, value in checks.items() if not value],
+        "quality_control": report.get("quality_control", {}),
+    }
+
+
 def main() -> None:
     """Run the MCP server over stdio (the standard local-agent transport)."""
     server.run(transport="stdio")

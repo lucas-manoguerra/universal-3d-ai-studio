@@ -93,14 +93,44 @@ def main():
     if min(a.width,a.height,a.depth,a.bevel)<=0: raise ValueError("Dimensions and bevel must be positive.")
     if not 128<=a.resolution<=4096: raise ValueError("Resolution must be between 128 and 4096.")
     out=Path(a.output_dir).expanduser().resolve(); out.mkdir(parents=True,exist_ok=True)
-    parts=build(a); blend=out/(a.name+".blend"); png=out/(a.name+".png")
+    parts=build(a); blend=out/(a.name+".blend"); png=out/(a.name+".png"); glb=out/(a.name+".glb")
     bpy.ops.wm.save_as_mainfile(filepath=str(blend))
     bpy.context.scene.render.filepath=str(png); bpy.ops.render.render(write_still=True)
-    report={"asset_name":a.name,"generator":"procedural_industrial_crate","generator_version":"0.1.0",
+
+    # Export only the asset meshes, excluding the presentation stage, camera and lights.
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts: obj.select_set(True)
+    bpy.context.view_layer.objects.active=parts[0]
+    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", use_selection=True,
+        export_apply=True, export_yup=True, export_materials="EXPORT", export_texcoords=True,
+        export_normals=True, export_tangents=True)
+
+    mesh_objects=[o for o in parts if o.type=="MESH"]
+    material_names=sorted({slot.material.name for obj in mesh_objects for slot in obj.material_slots if slot.material})
+    uv_objects=sum(1 for obj in mesh_objects if len(obj.data.uv_layers)>0)
+    vertex_count=sum(len(obj.data.vertices) for obj in mesh_objects)
+    face_count=sum(len(obj.data.polygons) for obj in mesh_objects)
+    normals_valid=all(poly.normal.length > 0 for obj in mesh_objects for poly in obj.data.polygons)
+    bounds=[obj.matrix_world @ Vector(corner) for obj in mesh_objects for corner in obj.bound_box]
+    actual_dimensions={axis: max(getattr(v, axis) for v in bounds)-min(getattr(v, axis) for v in bounds)
+                       for axis in ("x", "y", "z")}
+    checks={
+      "mesh_objects_present":len(mesh_objects)>0,
+      "geometry_present":vertex_count>0 and face_count>0,
+      "all_meshes_have_uvs":uv_objects==len(mesh_objects),
+      "materials_present":len(material_names)>0,
+      "mesh_normals_valid":normals_valid,
+      "dimensions_valid":all(math.isfinite(v) and v > 0 for v in actual_dimensions.values()),
+      "glb_exported":glb.is_file() and glb.stat().st_size>20,
+    }
+    report={"asset_name":a.name,"generator":"procedural_industrial_crate","generator_version":"0.2.0",
       "blender_version":bpy.app.version_string,"dimensions":{"width":a.width,"height":a.height,"depth":a.depth},
-      "mesh_objects":len(parts),"materials":sorted({s.material.name for o in parts for s in o.material_slots if s.material}),
-      "uv_unwrapped_objects":sum(1 for o in parts if o.type=="MESH" and len(o.data.uv_layers)>0),
-      "blend_file":str(blend),"preview_file":str(png)}
+      "mesh_objects":len(mesh_objects),"vertices":vertex_count,"faces":face_count,
+      "actual_mesh_bounds":actual_dimensions,
+      "materials":material_names,"uv_unwrapped_objects":uv_objects,
+      "quality_control":{"status":"passed" if all(checks.values()) else "failed","checks":checks,
+        "issues":[key for key,value in checks.items() if not value]},
+      "blend_file":str(blend),"preview_file":str(png),"glb_file":str(glb)}
     (out/(a.name+".report.json")).write_text(json.dumps(report,indent=2)+"\n")
     print("U3D_RESULT="+json.dumps(report))
 if __name__=="__main__": main()

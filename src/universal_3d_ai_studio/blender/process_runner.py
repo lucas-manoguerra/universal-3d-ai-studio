@@ -28,6 +28,8 @@ def generate_industrial_crate(output_directory: str|Path, *, name="industrial_cr
     line=next((x for x in output_text.splitlines() if x.startswith("U3D_RESULT=")),None)
     if not line: raise RuntimeError(f"Blender returned no report:\n{output_text[-4000:]}")
     report=json.loads(line.split("=",1)[1])
-    for key in ("blend_file","preview_file"):
+    for key in ("blend_file","preview_file","glb_file"):
         if not Path(report[key]).is_file(): raise RuntimeError(f"Missing Blender output: {report[key]}")
+    if report.get("quality_control", {}).get("status") != "passed":
+        raise RuntimeError(f"Asset quality checks failed: {report.get('quality_control', {}).get('issues', [])}")
     return report

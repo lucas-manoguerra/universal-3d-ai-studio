@@ -10,7 +10,7 @@ Local, model-agnostic 3D asset production toolkit powered by Blender.
 - CLI for local automation and Remote Desktop Commander.
 - MCP server (official Python SDK) with typed status, asset-generation and job-status tools over stdio.
 - Procedural sci-fi industrial crate generation in a separate Blender process.
-- Editable .blend scene, PNG preview and JSON generation report.
+- Editable .blend scene, PNG preview, GLB export and JSON quality report.
 
 ## Requirements
 
@@ -58,6 +58,7 @@ Available MCP tools:
 - `u3d_get_status`: inspect the host and Blender installation.
 - `u3d_create_asset`: generate a supported procedural crate in an existing project.
 - `u3d_get_job_status`: retrieve a persisted job by ID.
+- `u3d_validate_asset`: inspect GLB structure and the generator quality report.
 
 The MCP server uses the same application service as the CLI. It does not import Blender's `bpy` module or accept executable code from the model. Asset generation currently runs synchronously; job records are persisted before and after execution.
 
@@ -75,5 +76,5 @@ Generated projects contain assets/, renders/, exports/, reports/, logs/, tmp/ an
 ## Roadmap
 
 - 0.3: MCP server and typed tool contracts (implemented).
-- 0.4: geometry/material validation, GLB export.
+- 0.4: geometry/material validation and GLB export (implemented; initial checks).
 - 0.5: Unity and Unreal integration adapters.
