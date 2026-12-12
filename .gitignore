@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Local runtime artifacts
+runtime/
+projects/
+*.blend
+*.blend1
+*.glb
+*.fbx
+*.png
+*.log
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example

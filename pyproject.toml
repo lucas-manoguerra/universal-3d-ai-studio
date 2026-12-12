@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-3d-ai-studio"
+version = "0.1.0"
+description = "Local, model-agnostic 3D asset production toolkit powered by Blender."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "Proprietary - all rights reserved" }
+authors = [{ name = "Universal 3D AI Studio" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]
+
+[project.scripts]
+u3d = "universal_3d_ai_studio.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

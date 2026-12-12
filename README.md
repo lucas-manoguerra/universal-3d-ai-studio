@@ -1,0 +1,58 @@
+# Universal 3D AI Studio
+
+Local, model-agnostic 3D asset production toolkit powered by Blender.
+
+## Current capabilities (0.1 + 0.2 foundation)
+
+- Blender discovery and embedded Python inspection.
+- Project workspaces with JSON manifests.
+- Persistent JSON job registry.
+- CLI for local automation and Remote Desktop Commander.
+- Procedural sci-fi industrial crate generation in a separate Blender process.
+- Editable .blend scene, PNG preview and JSON generation report.
+
+## Requirements
+
+- Linux
+- Python 3.13+ for the host application (3.14 is also currently working)
+- Blender 5.x (tested with 5.3.1; bundled Python 3.13.13)
+- Git, uv and GitHub CLI (gh, for repository publishing)
+
+The host Python and Blender's embedded Python are intentionally isolated.
+
+## Setup
+
+```bash
+cd ~/projects/universal-3d-ai-studio
+uv venv --python /usr/bin/python3 .venv
+uv pip install --python .venv/bin/python -e '.[dev]'
+source .venv/bin/activate
+```
+
+## Quick start
+
+```bash
+u3d status
+u3d project create --name sci_fi_assets --output-directory ./runtime/projects
+u3d asset create --project-path ./runtime/projects/sci_fi_assets --name industrial_crate
+pytest
+```
+
+The generator writes its .blend, .png and .report.json under the project's assets directory. Blender is launched using a bundled, parameterized script; arbitrary agent-supplied Python is never executed.
+
+## Project layout
+
+Generated projects contain assets/, renders/, exports/, reports/, logs/, tmp/ and project.json. Job records are stored under runtime/jobs/.
+
+## Security
+
+- No arbitrary agent-supplied Python execution.
+- Bundled Blender scripts only, with validated parameters.
+- Blender runs in a separate background process.
+- Runtime outputs, local configuration, virtual environments and binary assets are excluded from Git.
+
+## Roadmap
+
+- 0.3: MCP server and typed tool contracts.
+- 0.4: geometry/material validation, GLB export.
+- 0.5: Unity and Unreal integration adapters.
